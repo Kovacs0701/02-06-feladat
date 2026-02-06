@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <title>Fájl feltöltés</title>
+
+  <style>
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #f0f2f5;
+      padding: 40px;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: auto;
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    h1 {
+      margin-top: 0;
+      text-align: center;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: bold;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      margin-bottom: 10px;
+    }
+
+    button {
+      padding: 8px 16px;
+      background: #4a69bd;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #3b55a0;
+    }
+
+    .message {
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    .error {
+      color: #c0392b;
+    }
+
+    .success {
+      color: #27ae60;
+    }
+
+    pre {
+      background: #f4f4f4;
+      padding: 10px;
+      margin-top: 15px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+
+    img {
+      max-width: 100%;
+      margin-top: 10px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Fájl feltöltés</h1>
+
+    <label for="fileInput">Válassz fájlt:</label>
+    <input type="file" id="fileInput" accept="image/*">
+
+    <button id="uploadBtn">Feltöltés</button>
+
+    <div id="message" class="message"></div>
+
+    <pre id="response"></pre>
+
+    <div id="preview"></div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const message = document.getElementById("message");
+    const responseBox = document.getElementById("response");
+    const preview = document.getElementById("preview");
+
+    uploadBtn.addEventListener("click", async () => {
+      message.textContent = "";
+      responseBox.textContent = "";
+      preview.innerHTML = "";
+
+      if (!fileInput.files.length) {
+        message.textContent = "Nem választottál fájlt.";
+        message.className = "message error";
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      try {
+        const res = await fetch("/upload", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await res.json();
+        responseBox.textContent = JSON.stringify(data, null, 2);
+
+        if (!res.ok) {
+          message.textContent = data.error || "Hiba történt";
+          message.className = "message error";
+          return;
+        }
+
+        message.textContent = "Feltöltés sikeres.";
+        message.className = "message success";
+
+        if (data.url) {
+          const img = document.createElement("img");
+          img.src = data.url;
+          preview.appendChild(img);
+        }
+
+        fileInput.value = "";
+
+      } catch (err) {
+        message.textContent = "Nem sikerült elérni a szervert.";
+        message.className = "message error";
+      }
+    });
+  </script>
+
+</body>
+</html>
